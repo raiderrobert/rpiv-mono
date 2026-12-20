@@ -8,7 +8,7 @@ import type { QuestionnaireResult } from "./tool/types.ts";
 // mid-session) leaves every later import resolving to a namespace without the
 // class — `new QuestionnaireSession(...)` then throws a bare "not a
 // constructor" TypeError. These tests pin the structured envelopes that
-// replace that crash, and the registration-time pre-warm that prevents it.
+// replace that crash.
 
 type CustomFn = (...args: unknown[]) => Promise<unknown>;
 
@@ -90,34 +90,5 @@ describe("ask_user_question.execute — lazy session-graph load guards (#107)", 
 		expect(custom).toHaveBeenCalled();
 		expect(r?.details).toMatchObject({ cancelled: true });
 		expect(r?.details).not.toHaveProperty("error", "stale_module_cache");
-	});
-});
-
-describe("ask_user_question — registration pre-warm (#107)", () => {
-	it("schedules a background import of the session graph PREWARM_DELAY_MS after registration", async () => {
-		vi.useFakeTimers();
-		const factory = vi.fn(() => ({ QuestionnaireSession: class {} }));
-		vi.doMock(SESSION_SPECIFIER, factory);
-		const { registerAskUserQuestionTool, PREWARM_DELAY_MS } = await import("./ask-user-question.ts");
-		const { pi } = createMockPi();
-		registerAskUserQuestionTool(pi);
-
-		// Registration itself must stay off the render-graph critical path.
-		expect(factory).not.toHaveBeenCalled();
-
-		await vi.advanceTimersByTimeAsync(PREWARM_DELAY_MS);
-		expect(factory).toHaveBeenCalled();
-	});
-
-	it("swallows a pre-warm failure so registration-time churn never crashes the extension", async () => {
-		vi.useFakeTimers();
-		vi.doMock(SESSION_SPECIFIER, () => {
-			throw new Error("Cannot find module '/replaced/store/pi-coding-agent/dist/index.js'");
-		});
-		const { registerAskUserQuestionTool, PREWARM_DELAY_MS } = await import("./ask-user-question.ts");
-		const { pi } = createMockPi();
-		registerAskUserQuestionTool(pi);
-		// Would reject unhandled (failing the test run) if the pre-warm didn't swallow.
-		await vi.advanceTimersByTimeAsync(PREWARM_DELAY_MS);
 	});
 });

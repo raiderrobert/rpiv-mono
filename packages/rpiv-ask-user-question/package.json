@@ -38,6 +38,7 @@
 		"index.ts",
 		"presentation.ts",
 		"reconcile.ts",
+		"register.ts",
 		"LICENSE",
 		"locales/",
 		"docs/",

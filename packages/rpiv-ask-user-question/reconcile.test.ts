@@ -1,8 +1,8 @@
 import { createMockCtx, createMockPi } from "@juicesharp/rpiv-test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { ASK_USER_QUESTION_TOOL_NAME } from "./ask-user-question.ts";
 import factory from "./index.ts";
-import { reconcileAskUserQuestionTool, registerAskUserQuestionReconciler } from "./reconcile.ts";
+import { reconcileAskUserQuestionTool } from "./reconcile.ts";
+import { ASK_USER_QUESTION_TOOL_NAME, registerAskUserQuestionReconciler } from "./register.ts";
 
 describe("reconcileAskUserQuestionTool", () => {
 	it("strips ask_user_question when !hasUI and the tool is active", () => {
@@ -122,22 +122,22 @@ describe("registerAskUserQuestionReconciler", () => {
 		expect(captured.events.get("before_agent_start")).toHaveLength(1);
 	});
 
-	it("invoking the handler with !hasUI strips the tool", () => {
+	it("invoking the handler with !hasUI strips the tool", async () => {
 		const { pi, captured } = createMockPi();
 		pi.setActiveTools([ASK_USER_QUESTION_TOOL_NAME, "other"]);
 		registerAskUserQuestionReconciler(pi);
 		const handler = captured.events.get("before_agent_start")![0];
 		vi.mocked(pi.setActiveTools).mockClear();
-		handler(undefined as never, createMockCtx({ hasUI: false }));
+		await handler(undefined as never, createMockCtx({ hasUI: false }));
 		expect(pi.setActiveTools).toHaveBeenCalledWith(["other"]);
 	});
 
-	it("invoking the handler with hasUI restores the tool", () => {
+	it("invoking the handler with hasUI restores the tool", async () => {
 		const { pi, captured } = createMockPi();
 		pi.setActiveTools(["other"]);
 		registerAskUserQuestionReconciler(pi);
 		const handler = captured.events.get("before_agent_start")![0];
-		handler(undefined as never, createMockCtx({ hasUI: true }));
+		await handler(undefined as never, createMockCtx({ hasUI: true }));
 		expect(pi.getActiveTools()).toEqual(["other", ASK_USER_QUESTION_TOOL_NAME]);
 	});
 });
