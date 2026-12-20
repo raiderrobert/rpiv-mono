@@ -9,6 +9,8 @@ import {
 	registerAskUserQuestionTool,
 } from "./ask-user-question.ts";
 
+import bootstrap from "./bootstrap.ts";
+
 const TOOL_NAME = "ask_user_question";
 const CONFIG_PATH = join(process.env.HOME!, ".config", "rpiv-ask-user-question", "config.json");
 const DEFAULT_GUIDELINES_LENGTH = DEFAULT_PROMPT_GUIDELINES.length;
@@ -20,6 +22,16 @@ function writeConfig(data: Record<string, unknown>): void {
 
 beforeEach(() => {
 	// test/setup.ts rmSyncs CONFIG_PATH in shared beforeEach
+});
+
+it("honors valid guidance in the Pi bootstrap without accepting invalid fields", () => {
+	writeConfig({ guidance: { description: "Custom", promptSnippet: "Ask", promptGuidelines: [""] } });
+	const { pi, captured } = createMockPi();
+	bootstrap(pi);
+	const tool = captured.tools.get(TOOL_NAME);
+	expect(tool?.description).toBe("Custom");
+	expect(tool?.promptSnippet).toBe("Ask");
+	expect(tool?.promptGuidelines).not.toEqual([""]);
 });
 
 describe("DEFAULT_PROMPT_GUIDELINES — custom-answer contract", () => {

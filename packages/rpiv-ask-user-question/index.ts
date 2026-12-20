@@ -17,8 +17,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { registerAskUserQuestionTool } from "./ask-user-question.ts";
-import { registerAskUserQuestionReconciler } from "./reconcile.ts";
+import { registerAskUserQuestionReconciler, registerAskUserQuestionTool } from "./register.ts";
 import { I18N_NAMESPACE } from "./state/i18n-bridge.ts";
 
 type I18nLoader = {

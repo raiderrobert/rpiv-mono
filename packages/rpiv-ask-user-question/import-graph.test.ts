@@ -91,7 +91,7 @@ describe("static import graph", () => {
 		// makes Jiti probe fallback paths on every startup, even with a warm cache.
 		// The lazily loaded questionnaire UI is intentionally outside this guard.
 		visit(join(PACKAGE_ROOT, "index.ts"));
-		expect(visited.has(join(PACKAGE_ROOT, "tool/validate-questionnaire.ts"))).toBe(true);
+		expect(visited.has(join(PACKAGE_ROOT, "tool/types.ts"))).toBe(true);
 		expect(missing).toEqual([]);
 	});
 

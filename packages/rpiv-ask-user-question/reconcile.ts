@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ASK_USER_QUESTION_TOOL_NAME } from "./ask-user-question.ts";
+import { ASK_USER_QUESTION_TOOL_NAME } from "./register.ts";
 
 /**
  * Strip-or-restore `ask_user_question` to match `ctx.hasUI`. Reads the active
@@ -36,12 +36,4 @@ export function reconcileAskUserQuestionTool(pi: ExtensionAPI, ctx: ExtensionCon
 	} else if (ctx.hasUI && !hasTool) {
 		pi.setActiveTools([...active, ASK_USER_QUESTION_TOOL_NAME]);
 	}
-}
-
-/**
- * Attach the reconciler to `before_agent_start` so the active set is fixed up
- * before each turn's tool-list snapshot is read. Safe to call once at load.
- */
-export function registerAskUserQuestionReconciler(pi: ExtensionAPI): void {
-	pi.on("before_agent_start", (_event, ctx) => reconcileAskUserQuestionTool(pi, ctx));
 }

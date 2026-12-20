@@ -1,5 +1,5 @@
 import { createMockPi, makeTheme } from "@juicesharp/rpiv-test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	buildItemsForQuestion,
 	buildQuestionnaireResponse,
@@ -757,7 +757,7 @@ describe("tool registration", () => {
 		expect(captured.tools.get("ask_user_question")?.prepareArguments).toBe(prepareQuestionArguments);
 	});
 
-	it("renders the transcript receipt from the call's args and Pi's error flag", () => {
+	it("renders the transcript receipt from the call's args and Pi's error flag", async () => {
 		const { pi, captured } = createMockPi();
 		registerAskUserQuestionTool(pi);
 		const tool = captured.tools.get("ask_user_question");
@@ -771,7 +771,8 @@ describe("tool registration", () => {
 			},
 			args as QuestionParams,
 		);
-		const call = tool?.renderCall?.(args as never, makeTheme() as never, {} as never);
+		const invalidate = vi.fn();
+		const call = tool?.renderCall?.(args as never, makeTheme() as never, { invalidate } as never);
 		const ok = tool?.renderResult?.(
 			answered as never,
 			{ expanded: false } as never,
@@ -787,12 +788,14 @@ describe("tool registration", () => {
 			makeTheme() as never,
 			{ args, isError: true } as never,
 		);
+		await vi.dynamicImportSettled();
+		expect(invalidate).toHaveBeenCalled();
 		expect(call?.render(80)).toEqual(["Ask Format"]);
 		expect(ok?.render(80)).toEqual(["✓ TOML"]);
 		expect(failed?.render(80)).toEqual(["✗ Validation failed"]);
 	});
 
-	it("draws a recorded double-encoded questions string instead of throwing", () => {
+	it("draws a recorded double-encoded questions string instead of throwing", async () => {
 		const { pi, captured } = createMockPi();
 		registerAskUserQuestionTool(pi);
 		const tool = captured.tools.get("ask_user_question");
@@ -826,6 +829,8 @@ describe("tool registration", () => {
 				?.render(80),
 		});
 
+		draw(recorded);
+		await vi.dynamicImportSettled();
 		expect(draw(recorded)).toEqual({
 			call: ["Ask Transport · Types"],
 			result: ["  Transport  Run API", "  Types      claude"],
