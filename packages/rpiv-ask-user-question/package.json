@@ -31,6 +31,7 @@
 	},
 	"files": [
 		"answer-channel.ts",
+		"bootstrap.ts",
 		"ask-user-question.ts",
 		"rpc-fallback.ts",
 		"config.ts",
@@ -88,7 +89,7 @@
 	"pi": {
 		"image": "https://raw.githubusercontent.com/juicesharp/rpiv-mono/main/packages/rpiv-ask-user-question/docs/cover.png",
 		"extensions": [
-			"./index.ts"
+			"./bootstrap.ts"
 		]
 	},
 	"peerDependencies": {

@@ -7,6 +7,10 @@ it("registers and reconciles an idle session without loading Pi or the questionn
 		"@earendil-works/pi-tui",
 		"@earendil-works/pi-coding-agent",
 		"@earendil-works/pi-ai",
+		"./index.ts",
+		"./register.ts",
+		"@juicesharp/rpiv-config",
+		"typebox",
 		"./ask-user-question.ts",
 		"./reconcile.ts",
 		"./view/transcript.ts",
@@ -22,7 +26,7 @@ it("registers and reconciles an idle session without loading Pi or the questionn
 				loaded.push(id);
 				return {};
 			});
-		const { default: register } = await import("./index.ts");
+		const { default: register } = await import("./bootstrap.ts");
 		const registerTool = vi.fn();
 		const on = vi.fn();
 		register({

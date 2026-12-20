@@ -1,6 +1,6 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Component } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { registerAnswerChannel } from "./answer-channel.ts";
+import { renderTranscript } from "./bootstrap.ts";
 import { loadConfig, validateGuidanceFields } from "./config.ts";
 import { prepareQuestionArguments } from "./tool/normalize-params.ts";
 import { MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, QuestionParamsSchema } from "./tool/types.ts";
@@ -18,29 +18,6 @@ export function registerAskUserQuestionReconciler(pi: ExtensionAPI): void {
 		const { reconcileAskUserQuestionTool } = await import("./reconcile.ts");
 		reconcileAskUserQuestionTool(pi, ctx);
 	});
-}
-
-type Transcript = typeof import("./view/transcript.ts");
-let transcript: Transcript | undefined;
-
-function renderTranscript(draw: (renderer: Transcript) => Component, invalidate?: () => void): Component {
-	if (transcript) return draw(transcript);
-	let component: Component | undefined;
-	let failed = false;
-	void import("./view/transcript.ts")
-		.then((renderer) => {
-			transcript = renderer;
-			component = draw(renderer);
-			invalidate?.();
-		})
-		.catch(() => {
-			failed = true;
-			invalidate?.();
-		});
-	return {
-		render: (width) => (failed ? ["Ask (transcript unavailable)".slice(0, width)] : (component?.render(width) ?? [])),
-		invalidate: () => component?.invalidate(),
-	};
 }
 
 export const DEFAULT_PROMPT_SNIPPET = `Ask the user up to ${MAX_QUESTIONS} structured questions (${MIN_OPTIONS}-${MAX_OPTIONS} options each) when requirements are ambiguous`;
@@ -71,9 +48,16 @@ Use the optional \`preview\` field on options when presenting concrete artifacts
 
 Preview content is rendered as markdown in a monospace box. Multi-line text with newlines is supported. When any option has a preview, the UI switches to a side-by-side layout with a vertical option list on the left and preview on the right. Do not use previews for simple preference questions where labels and descriptions suffice. Note: previews are only supported for single-select questions (not multiSelect).`;
 
+export function createExecutor(pi: ExtensionAPI): ToolDefinition<typeof QuestionParamsSchema>["execute"] {
+	const answers = registerAnswerChannel(pi);
+	return async (id, params, _signal, _update, ctx) => {
+		const { executeQuestionnaire } = await import("./ask-user-question.ts");
+		return executeQuestionnaire(pi, answers, id, params, ctx);
+	};
+}
+
 export function registerAskUserQuestionTool(pi: ExtensionAPI): void {
 	const guidance = validateGuidanceFields(loadConfig().guidance);
-	const answers = registerAnswerChannel(pi);
 	pi.registerTool({
 		name: ASK_USER_QUESTION_TOOL_NAME,
 		label: "Ask User Question",
@@ -94,10 +78,6 @@ export function registerAskUserQuestionTool(pi: ExtensionAPI): void {
 					renderer.renderAskResult(result, context?.args, theme, { expanded, isError: context?.isError ?? false }),
 				context?.invalidate,
 			),
-
-		async execute(toolCallId, params, _signal, _onUpdate, ctx) {
-			const { executeQuestionnaire } = await import("./ask-user-question.ts");
-			return executeQuestionnaire(pi, answers, toolCallId, params, ctx);
-		},
+		execute: createExecutor(pi),
 	});
 }
